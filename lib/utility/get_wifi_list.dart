@@ -9,14 +9,17 @@ Future<bool> requestPermissions() async {
     print('Location permission denied');
     return false;
   }
-  
+
   // Check if location services are enabled
-  bool locationServiceEnabled = await Permission.locationWhenInUse.serviceStatus.isEnabled;
+  bool locationServiceEnabled =
+      await Permission.locationWhenInUse.serviceStatus.isEnabled;
   if (!locationServiceEnabled) {
-    print('Location services are disabled. Please enable location services in settings.');
+    print(
+      'Location services are disabled. Please enable location services in settings.',
+    );
     return false;
   }
-  
+
   return true;
 }
 
@@ -24,7 +27,7 @@ Future<bool> ensureWiFiEnabled() async {
   try {
     // Check if WiFi is enabled
     bool isWiFiEnabled = await WiFiForIoTPlugin.isEnabled();
-    
+
     if (!isWiFiEnabled) {
       print('WiFi is off, turning it on...');
       // Turn on WiFi
@@ -39,7 +42,7 @@ Future<bool> ensureWiFiEnabled() async {
         return false;
       }
     }
-    
+
     print('WiFi is already enabled');
     return true;
   } catch (e) {
@@ -55,20 +58,22 @@ Future<List<WiFiAccessPoint>> scanAndDisplayWifiNetworks() async {
     print('Required permissions not granted');
     return [];
   }
-  
+
   // Ensure WiFi is enabled
   bool wifiEnabled = await ensureWiFiEnabled();
   if (!wifiEnabled) {
     print('WiFi could not be enabled');
     return [];
   }
-  
+
   // Check if we can start scan
   final canStartScan = await WiFiScan.instance.canStartScan();
   if (canStartScan != CanStartScan.yes) {
     switch (canStartScan) {
       case CanStartScan.noLocationServiceDisabled:
-        print('Location services are disabled. Please enable location services in device settings.');
+        print(
+          'Location services are disabled. Please enable location services in device settings.',
+        );
         break;
       case CanStartScan.noLocationPermissionDenied:
         print('Location permission denied. Please grant location permission.');

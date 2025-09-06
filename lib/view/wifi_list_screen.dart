@@ -1,7 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iot_dr_torabi/utility/connect_to_wifi.dart';
 import 'package:iot_dr_torabi/utility/get_wifi_list.dart';
 
@@ -90,161 +88,416 @@ class _WifiListScreenState extends State<WifiListScreen> {
     getWifiList();
   }
 
+  Widget _getWifiStrengthIcon(int level) {
+    if (level >= -50) return Icon(Icons.signal_wifi_4_bar, color: Colors.green);
+    if (level >= -60) return Icon(Icons.signal_wifi_4_bar, color: Colors.orange);
+    if (level >= -70) return Icon(Icons.network_wifi_3_bar, color: Colors.orange);
+    if (level >= -80) return Icon(Icons.network_wifi_2_bar, color: Colors.red);
+    return Icon(Icons.network_wifi_1_bar, color: Colors.red);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        body: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8.0,
-                vertical: 20,
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      GestureDetector(
-                        onTap: () => getWifiList(),
-                        child: Icon(Icons.refresh_outlined),
+    return Scaffold(
+      backgroundColor: Colors.grey[100],
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        title: Text(
+          'WiFi Configuration',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
+        ),
+        centerTitle: true,
+        actions: [
+          Container(
+            margin: EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.blue.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: IconButton(
+              onPressed: () => getWifiList(),
+              icon: Icon(Icons.refresh, color: Colors.blue),
+              tooltip: 'Refresh WiFi Networks',
+            ),
+          ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              // Header Card
+              Container(
+                margin: EdgeInsets.all(16),
+                padding: EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.1),
+                      spreadRadius: 1,
+                      blurRadius: 10,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      Text("wifi خود را انتخاب کنید"),
-                    ],
-                  ),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: wifiList.length,
-                      itemBuilder: (context, index) {
-                        final wifi = wifiList[index];
-                        final isExpanded = expandedIndex == index;
-
-                        return Column(
+                      child: Icon(Icons.wifi, color: Colors.blue, size: 28),
+                    ),
+                    SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Select WiFi Network',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Choose a network to configure your device',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+              // WiFi List
+              Expanded(
+                child: wifiList.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  expandedIndex = isExpanded ? null : index;
-                                  selectedWifi["ssid"] = wifi.ssid;
-                                });
-                              },
-                              child: Container(
-                                padding: EdgeInsets.all(12),
-                                margin: EdgeInsets.symmetric(vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey[200],
-                                  border: Border.all(
-                                    width: 2,
-                                    color:
-                                        isExpanded
-                                            ? Colors.blue
-                                            : Colors.transparent,
-                                  ),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.wifi),
-                                    SizedBox(width: 10),
-                                    Text(wifi.ssid ?? "SSID"),
-                                    Spacer(),
-                                    Icon(
-                                      isExpanded
-                                          ? Icons.keyboard_arrow_up
-                                          : Icons.keyboard_arrow_down,
-                                    ),
-                                  ],
-                                ),
+                            Icon(
+                              Icons.wifi_off,
+                              size: 64,
+                              color: Colors.grey[400],
+                            ),
+                            SizedBox(height: 16),
+                            Text(
+                              'No WiFi networks found',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey[600],
                               ),
                             ),
-                            if (isExpanded)
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
+                            SizedBox(height: 8),
+                            Text(
+                              'Tap refresh to scan again',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey[500],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: wifiList.length,
+                        itemBuilder: (context, index) {
+                          final wifi = wifiList[index];
+                          final isExpanded = expandedIndex == index;
+
+                          return Container(
+                            margin: EdgeInsets.only(bottom: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isExpanded ? Colors.blue : Colors.transparent,
+                                width: 2,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.grey.withOpacity(0.08),
+                                  spreadRadius: 1,
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              children: [
+                                // WiFi Item Header
+                                InkWell(
+                                  onTap: () {
+                                    setState(() {
+                                      expandedIndex = isExpanded ? null : index;
+                                      selectedWifi["ssid"] = wifi.ssid;
+                                    });
+                                  },
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Container(
+                                    padding: EdgeInsets.all(20),
+                                    child: Row(
                                       children: [
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16.0,
-                                          ),
-                                          child: TextField(
-                                            obscureText: true,
-                                            decoration: InputDecoration(
-                                              labelText: 'رمز عبور WiFi',
-                                              border: OutlineInputBorder(),
-                                            ),
-                                            onChanged: (value) {
-                                              selectedWifi["password"] = value;
-                                            },
-                                          ),
-                                        ),
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16.0,
-                                          ),
-                                          child: TextField(
-                                            obscureText: true,
-                                            decoration: InputDecoration(
-                                              labelText: ' WiFi name',
-                                              border: OutlineInputBorder(),
-                                            ),
-                                            onChanged: (value) {
-                                              selectedWifi["ssidMe"] = value;
-                                            },
+                                        _getWifiStrengthIcon(wifi.level ?? -70),
+                                        SizedBox(width: 16),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                wifi.ssid ?? "Unknown Network",
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Colors.black87,
+                                                ),
+                                              ),
+                                              SizedBox(height: 4),
+                                              Text(
+                                                '${wifi.level ?? -70} dBm',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: Colors.grey[600],
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16.0,
+                                        Container(
+                                          padding: EdgeInsets.all(8),
+                                          decoration: BoxDecoration(
+                                            color: isExpanded 
+                                                ? Colors.blue.withOpacity(0.1) 
+                                                : Colors.grey.withOpacity(0.1),
+                                            borderRadius: BorderRadius.circular(8),
                                           ),
-                                          child: TextField(
-                                            obscureText: true,
-                                            decoration: InputDecoration(
-                                              labelText: 'رمز عبور من WiFi',
-                                              border: OutlineInputBorder(),
-                                            ),
-                                            onChanged: (value) {
-                                              selectedWifi["passwordMe"] =
-                                                  value;
-                                            },
+                                          child: Icon(
+                                            isExpanded
+                                                ? Icons.keyboard_arrow_up
+                                                : Icons.keyboard_arrow_down,
+                                            color: isExpanded ? Colors.blue : Colors.grey[600],
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8.0,
+                                ),
+                                
+                                // Expanded Configuration Panel
+                                if (isExpanded)
+                                  Container(
+                                    padding: EdgeInsets.all(20),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey[50],
+                                      borderRadius: BorderRadius.only(
+                                        bottomLeft: Radius.circular(16),
+                                        bottomRight: Radius.circular(16),
+                                      ),
                                     ),
-                                    child: ElevatedButton(
-                                      onPressed:
-                                          isConnecting
-                                              ? null
-                                              : () {
-                                                connectDeviceToWifi();
-                                              },
-                                      child: Text("اتصال"),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Network Configuration',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.black87,
+                                          ),
+                                        ),
+                                        SizedBox(height: 16),
+                                        
+                                        // ESP WiFi Password
+                                        _buildInputField(
+                                          label: 'ESP WiFi Password',
+                                          hint: 'Enter password for ${wifi.ssid}',
+                                          icon: Icons.lock,
+                                          isPassword: true,
+                                          onChanged: (value) => selectedWifi["password"] = value,
+                                        ),
+                                        SizedBox(height: 16),
+                                        
+                                        // Your WiFi Name
+                                        _buildInputField(
+                                          label: 'Your WiFi Name',
+                                          hint: 'Enter your home WiFi SSID',
+                                          icon: Icons.wifi,
+                                          onChanged: (value) => selectedWifi["ssidMe"] = value,
+                                        ),
+                                        SizedBox(height: 16),
+                                        
+                                        // Your WiFi Password
+                                        _buildInputField(
+                                          label: 'Your WiFi Password',
+                                          hint: 'Enter your home WiFi password',
+                                          icon: Icons.key,
+                                          isPassword: true,
+                                          onChanged: (value) => selectedWifi["passwordMe"] = value,
+                                        ),
+                                        SizedBox(height: 24),
+                                        
+                                        // Connect Button
+                                        SizedBox(
+                                          width: double.infinity,
+                                          child: ElevatedButton(
+                                            onPressed: isConnecting ? null : () => connectDeviceToWifi(),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.blue,
+                                              foregroundColor: Colors.white,
+                                              padding: EdgeInsets.symmetric(vertical: 16),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                              elevation: 0,
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment: MainAxisAlignment.center,
+                                              children: [
+                                                if (isConnecting) ...[
+                                                  SizedBox(
+                                                    width: 20,
+                                                    height: 20,
+                                                    child: CircularProgressIndicator(
+                                                      color: Colors.white,
+                                                      strokeWidth: 2,
+                                                    ),
+                                                  ),
+                                                  SizedBox(width: 12),
+                                                  Text('Connecting...')
+                                                ] else ...[
+                                                  Icon(Icons.link, size: 20),
+                                                  SizedBox(width: 8),
+                                                  Text(
+                                                    'Connect Device',
+                                                    style: TextStyle(
+                                                      fontSize: 16,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ],
-                              ),
-                          ],
-                        );
-                      },
-                    ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+          
+          // Loading Overlay
+          if (isConnecting)
+            Container(
+              color: Colors.black.withOpacity(0.5),
+              child: Center(
+                child: Container(
+                  padding: EdgeInsets.all(32),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                ],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(color: Colors.blue),
+                      SizedBox(height: 16),
+                      Text(
+                        'Configuring Device...',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        'Please wait while we set up your device',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[600],
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            if (isConnecting)
-              Container(
-                color: Colors.black.withOpacity(0.3),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-          ],
-        ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildInputField({
+    required String label,
+    required String hint,
+    required IconData icon,
+    required Function(String) onChanged,
+    bool isPassword = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
+        ),
+        SizedBox(height: 8),
+        TextField(
+          obscureText: isPassword,
+          onChanged: onChanged,
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixIcon: Icon(icon, color: Colors.grey[600]),
+            suffixIcon: isPassword 
+                ? Icon(Icons.visibility_off, color: Colors.grey[600])
+                : null,
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.blue, width: 2),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
+        ),
+      ],
     );
   }
 }
